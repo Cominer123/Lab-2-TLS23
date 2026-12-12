@@ -4,41 +4,76 @@
 | --- | --- |
 | ПІБ |  |
 | Група |  |
-| Ідентифікатор |  |
-| Дата виконання |  |
-| Середовище | <!-- GitHub Codespaces або інше; якщо інше, вказати яке --> |
-| Версія OpenSSL | <!-- вивід openssl version у терміналі стенда --> |
+| Ідентифікатор | s20 |
+| Дата виконання | 12.12.2026 |
+| Середовище | GitHub Codespaces, Docker (Ubuntu 24.04) |
+| Версія OpenSSL | OpenSSL 3.0.13 30 Jan 2024 (Library: OpenSSL 3.0.13 30 Jan 2024) |
 
 ## Параметри варіанта
 
 | Параметр | Значення |
 | --- | --- |
-| Віддалений сервер |  |
-| Імена для сертифіката |  |
-| Ваш сервер (IP) |  |
+| Віддалений сервер | edge.s20.lab |
+| Імена для сертифіката | www.s20.lab, shop.s20.lab |
+| Ваш сервер (IP) | 10.53.1.1 |
 
 ## Завдання 1. HTTP і HTTPS у дампі трафіку
 
 **Вивід кроку 1.1:**
 
 ```text
-
+[1] 45
+tcpdump: verbose output suppressed, use -v[v]... for full protocol decode
+listening on eth0, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+server: web
+Host: edge.s20.lab
+SNI:
+protocol: HTTP/1.1
+client: 10.53.1.1
+10 packets captured
+10 packets received by filter
+0 packets dropped by kernel
+[1]+  Exit 124                timeout 8 tcpdump -ni eth0 -A -s0 -l 'host 10.53.0.80 and tcp port 80' > t1-http.txt
+12:26:25.717523 IP 10.53.1.1.47664 > 10.53.0.80.80: Flags [P.], seq 1:76, ack 1, win 502, options [nop,nop,TS val 3980345759 ecr 524285238], length 75: HTTP: GET / HTTP/1.1
+…GET / HTTP/1.1
+Host: edge.s20.lab
+server: web
+Host: edge.s20.lab
 ```
 
 
 **Вивід кроку 1.2:**
 
 ```text
-
+[1] 51
+tcpdump: verbose output suppressed, use -v[v]... for full protocol decode
+listening on eth0, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+server: web
+Host: edge.s20.lab
+SNI: edge.s20.lab
+protocol: HTTP/2.0 TLSv1.3
+client: 10.53.1.1
+23 packets captured
+23 packets received by filter
+0 packets dropped by kernel
+[1]+  Exit 124                timeout 8 tcpdump -ni eth0 -A -s0 -l 'host 10.53.0.80 and tcp port 443' > t1-https.txt
+$ grep -a -c -E 'GET /|server: web' t1-https.txt
+0
+$ grep -a -o 'edge.s20.lab' t1-https.txt | wc -l
+1
+$ grep -a -o 'edge.s20.lab' t1-http.txt | wc -l
+2
+$ grep -a -c 'Host:' t1-https.txt
+0
 ```
 
 
 | Що шукали в дампі | HTTP | HTTPS |
 | --- | --- | --- |
-| рядок запиту `GET /` |  |  |
-| заголовок `Host` |  |  |
-| тіло відповіді (`server: web`) |  |  |
-| ім'я віддаленого сервера (кількість входжень) |  |  |
+| рядок запиту `GET /` | Видно | Не видно |
+| заголовок `Host` | Видно | Не видно |
+| тіло відповіді (`server: web`) | Видно | Не видно |
+| ім'я віддаленого сервера (кількість входжень) | 2 | 1 |
 
 **У якому повідомленні і в якому полі передається ім'я сервера, яке видно в дампі HTTPS?**
 
@@ -58,35 +93,155 @@
 **Вивід кроку 2.1 (TLS 1.3):**
 
 ```text
-
+Sent Record
+  Content Type = Handshake (22)
+    ClientHello, Length=323
+Received Record
+  Content Type = Handshake (22)
+    ServerHello, Length=118
+Received Record
+  Content Type = ChangeCipherSpec (20)
+Received Record
+  Content Type = ApplicationData (23)
+  Inner Content Type = Handshake (22)
+    EncryptedExtensions, Length=15
+Received Record
+  Content Type = ApplicationData (23)
+  Inner Content Type = Handshake (22)
+    Certificate, Length=973
+Received Record
+  Content Type = ApplicationData (23)
+  Inner Content Type = Handshake (22)
+    CertificateVerify, Length=75
+Received Record
+  Content Type = ApplicationData (23)
+  Inner Content Type = Handshake (22)
+    Finished, Length=48
+Sent Record
+  Content Type = ChangeCipherSpec (20)
+Sent Record
+  Content Type = ApplicationData (23)
+  Inner Content Type = Handshake (22)
+    Finished, Length=48
+Sent Record
+  Content Type = ApplicationData (23)
+  Inner Content Type = Alert (21)
+New, TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384
+ALPN protocol: h2
+Verify return code: 0 (ok)
 ```
 
 
 **Вивід кроку 2.2 (TLS 1.2):**
 
 ```text
-
+Sent Record
+  Content Type = Handshake (22)
+    ClientHello, Length=218
+Received Record
+  Content Type = Handshake (22)
+    ServerHello, Length=74
+Received Record
+  Content Type = Handshake (22)
+    Certificate, Length=968
+Received Record
+  Content Type = Handshake (22)
+    ServerKeyExchange, Length=111
+Received Record
+  Content Type = Handshake (22)
+    ServerHelloDone, Length=0
+Sent Record
+  Content Type = Handshake (22)
+    ClientKeyExchange, Length=33
+Sent Record
+  Content Type = ChangeCipherSpec (20)
+Sent Record
+  Content Type = Handshake (22)
+    Finished, Length=12
+Received Record
+  Content Type = Handshake (22)
+    NewSessionTicket, Length=214
+Received Record
+  Content Type = ChangeCipherSpec (20)
+Received Record
+  Content Type = Handshake (22)
+    Finished, Length=12
+Received Record
+  Content Type = ApplicationData (23)
+Sent Record
+  Content Type = Alert (21)
+New, TLSv1.2, Cipher is ECDHE-ECDSA-AES256-GCM-SHA384
+ALPN protocol: h2
+    Verify return code: 0 (ok)
 ```
 
 
+**TLS 1.3**
+
 | № | Напрям | `Content Type` | `Inner Content Type` | Повідомлення | `Length` |
 | --- | --- | --- | --- | --- | --- |
-| 1 |  |  |  |  |  |
+| 1 | Клієнт → сервер | Handshake (22) | — | ClientHello | 323 |
+| 2 | Сервер → клієнт | Handshake (22) | — | ServerHello | 118 |
+| 3 | Сервер → клієнт | ChangeCipherSpec (20) | — | ChangeCipherSpec | — |
+| 4 | Сервер → клієнт | ApplicationData (23) | Handshake (22) | EncryptedExtensions | 15 |
+| 5 | Сервер → клієнт | ApplicationData (23) | Handshake (22) | Certificate | 973 |
+| 6 | Сервер → клієнт | ApplicationData (23) | Handshake (22) | CertificateVerify | 75 |
+| 7 | Сервер → клієнт | ApplicationData (23) | Handshake (22) | Finished | 48 |
+| 8 | Клієнт → сервер | ChangeCipherSpec (20) | — | ChangeCipherSpec | — |
+| 9 | Клієнт → сервер | ApplicationData (23) | Handshake (22) | Finished | 48 |
+| 10 | Клієнт → сервер | ApplicationData (23) | Alert (21) | Alert | — |
+
+**TLS 1.2**
+
+| № | Напрям | `Content Type` | `Inner Content Type` | Повідомлення | `Length` |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Клієнт → сервер | Handshake (22) | — | ClientHello | 218 |
+| 2 | Сервер → клієнт | Handshake (22) | — | ServerHello | 74 |
+| 3 | Сервер → клієнт | Handshake (22) | — | Certificate | 968 |
+| 4 | Сервер → клієнт | Handshake (22) | — | ServerKeyExchange | 111 |
+| 5 | Сервер → клієнт | Handshake (22) | — | ServerHelloDone | 0 |
+| 6 | Клієнт → сервер | Handshake (22) | — | ClientKeyExchange | 33 |
+| 7 | Клієнт → сервер | ChangeCipherSpec (20) | — | ChangeCipherSpec | — |
+| 8 | Клієнт → сервер | Handshake (22) | — | Finished | 12 |
+| 9 | Сервер → клієнт | Handshake (22) | — | NewSessionTicket | 214 |
+| 10 | Сервер → клієнт | ChangeCipherSpec (20) | — | ChangeCipherSpec | — |
+| 11 | Сервер → клієнт | Handshake (22) | — | Finished | 12 |
+| 12 | Сервер → клієнт | ApplicationData (23) | — | ApplicationData | — |
+| 13 | Клієнт → сервер | Alert (21) | — | Alert | — |
 
 **Вивід кроків 2.3 і 2.4:**
 
 ```text
-
+extension_type=server_name(0), length=17
+  0000 - 00 0f 00 00 0c 65 64 67-65 2e 73 32 30 2e 6c   .....edge.s20.l
+  000f - 61 62                                          ab
+extension_type=ec_point_formats(11), length=4
+[1] 70
+tcpdump: verbose output suppressed, use -v[v]... for full protocol decode
+listening on eth0, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+22 packets captured
+22 packets received by filter
+0 packets dropped by kernel
+[1]+  Exit 124                timeout 6 tcpdump -ni eth0 -A -s0 -l 'host 10.53.0.80 and tcp port 443' > t2-dump-$v.txt
+TLS 1.3: 0
+[1] 76
+tcpdump: verbose output suppressed, use -v[v]... for full protocol decode
+listening on eth0, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+21 packets captured
+21 packets received by filter
+0 packets dropped by kernel
+[1]+  Exit 124                timeout 6 tcpdump -ni eth0 -A -s0 -l 'host 10.53.0.80 and tcp port 443' > t2-dump-$v.txt
+TLS 1.2: 2
 ```
 
 
 | Показник | TLS 1.3 | TLS 1.2 |
 | --- | --- | --- |
-| Довжина ClientHello, байт |  |  |
-| Номер першого запису, тип якого спостерігач не бачить |  |  |
-| Кількість RTT від ClientHello до першого HTTP-запиту |  |  |
-| Чи видно сертифікат у дампі (результат 2.4) |  |  |
-| Обраний протокол ALPN |  |  |
+| Довжина ClientHello, байт | 323 | 218 |
+| Номер першого запису, тип якого спостерігач не бачить | 4 | Зовнішній тип видимий; перше зашифроване повідомлення №8 |
+| Кількість RTT від ClientHello до першого HTTP-запиту | 1 | 2 |
+| Чи видно сертифікат у дампі (результат 2.4) | Ні (0) | Так (2) |
+| Обраний протокол ALPN | h2 | h2 |
 
 **За якими рядками виводу 2.1 визначено, з якого запису починається шифрування? Що бачить спостерігач замість типу кожного наступного запису?**
 
@@ -110,46 +265,115 @@
 **Вивід кроків 3.1 і 3.2:**
 
 ```text
+Збережено /lab/tls/acme-root.crt
+subject=CN = Pebble Root CA 7c7bd6
+notBefore=Dec 12 12:20:59 2026 GMT
+notAfter=Dec 12 12:20:59 2056 GMT
+curl: (60) SSL certificate problem: self-signed certificate
+More details here: https://curl.se/docs/sslcerts.html
 
+curl failed to verify the legitimacy of the server and therefore could not
+establish a secure connection to it. To learn more about this situation and
+how to fix it, please visit the web page mentioned above.
 ```
 
 
 **Вивід кроку 3.3 (останні рядки `lego` і рядки журналу nginx):**
 
 ```text
-
+…
+2026/12/12 12:33:26 [INFO] [shop.s20.lab] acme: use http-01 solver
+2026/12/12 12:33:26 [INFO] [www.s20.lab] acme: Could not find solver for: tls-alpn-01
+2026/12/12 12:33:26 [INFO] [www.s20.lab] acme: use http-01 solver
+2026/12/12 12:33:26 [INFO] [shop.s20.lab] acme: Trying to solve HTTP-01
+2026/12/12 12:33:33 [INFO] [shop.s20.lab] The server validated our request
+2026/12/12 12:33:33 [INFO] [www.s20.lab] acme: Trying to solve HTTP-01
+2026/12/12 12:33:40 [INFO] [www.s20.lab] The server validated our request
+2026/12/12 12:33:40 [INFO] [www.s20.lab, shop.s20.lab] acme: Validations succeeded; requesting certificates
+2026/12/12 12:33:40 [INFO] Wait for certificate [timeout: 30s, interval: 500ms]
+2026/12/12 12:33:40 [INFO] [www.s20.lab] Server responded with a certificate.
+10.53.0.10 - - [12/Dec/2026:12:33:26 +0000] "GET /.well-known/acme-challenge/… HTTP/1.1" 200 87 "-" "LetsEncrypt-Pebble-VA (linux; amd64)"
+10.53.0.10 - - [12/Dec/2026:12:33:26 +0000] "GET /.well-known/acme-challenge/… HTTP/1.1" 200 87 "-" "LetsEncrypt-Pebble-VA (linux; amd64)"
+10.53.0.10 - - [12/Dec/2026:12:33:26 +0000] "GET /.well-known/acme-challenge/… HTTP/1.1" 200 87 "-" "LetsEncrypt-Pebble-VA (linux; amd64)"
+10.53.0.10 - - [12/Dec/2026:12:33:33 +0000] "GET /.well-known/acme-challenge/… HTTP/1.1" 200 87 "-" "LetsEncrypt-Pebble-VA (linux; amd64)"
+10.53.0.10 - - [12/Dec/2026:12:33:33 +0000] "GET /.well-known/acme-challenge/… HTTP/1.1" 200 87 "-" "LetsEncrypt-Pebble-VA (linux; amd64)"
+10.53.0.10 - - [12/Dec/2026:12:33:33 +0000] "GET /.well-known/acme-challenge/… HTTP/1.1" 200 87 "-" "LetsEncrypt-Pebble-VA (linux; amd64)"
 ```
 
 
 **Вивід кроку 3.4:**
 
 ```text
-
+subject=CN = www.s20.lab
+issuer=CN = Pebble Intermediate CA 4a300a
+notBefore=Dec 12 12:33:40 2026 GMT
+notAfter=Dec 12 12:33:39 2031 GMT
+serial=519EDB3D6B3630BE
+X509v3 Subject Alternative Name:
+    DNS:www.s20.lab, DNS:shop.s20.lab
+subject=CN = Pebble Intermediate CA 4a300a
+issuer=CN = Pebble Root CA 7c7bd6
 ```
 
 
 **Вивід кроку 3.5:**
 
 ```text
+nginx: the configuration file /lab/nginx.conf syntax is ok
+nginx: configuration file /lab/nginx.conf test is successful
+2026/12/12 12:35:58 [notice] 99#99: signal process started
+curl: (60) SSL certificate problem: unable to get local issuer certificate
+More details here: https://curl.se/docs/sslcerts.html
 
+curl failed to verify the legitimacy of the server and therefore could not
+establish a secure connection to it. To learn more about this situation and
+how to fix it, please visit the web page mentioned above.
+Certificate chain
+ 0 s:CN = www.s20.lab
+   i:CN = Pebble Intermediate CA 4a300a
+   a:PKEY: id-ecPublicKey, 256 (bit); sigalg: RSA-SHA256
+   v:NotBefore: Dec 12 12:33:40 2026 GMT; NotAfter: Dec 12 12:33:39 2031 GMT
+---
+Verify return code: 21 (unable to verify the first certificate)
 ```
 
 
 **Вивід кроку 3.6:**
 
 ```text
-
+nginx: the configuration file /lab/nginx.conf syntax is ok
+nginx: configuration file /lab/nginx.conf test is successful
+2026/12/12 12:36:44 [notice] 107#107: signal process started
+server: s20 (https)
+Host: www.s20.lab
+SNI: www.s20.lab
+protocol: TLSv1.3
+Certificate chain
+ 0 s:CN = www.s20.lab
+   i:CN = Pebble Intermediate CA 4a300a
+   a:PKEY: id-ecPublicKey, 256 (bit); sigalg: RSA-SHA256
+   v:NotBefore: Dec 12 12:33:40 2026 GMT; NotAfter: Dec 12 12:33:39 2031 GMT
+ 1 s:CN = Pebble Intermediate CA 4a300a
+   i:CN = Pebble Root CA 7c7bd6
+   a:PKEY: rsaEncryption, 2048 (bit); sigalg: RSA-SHA256
+   v:NotBefore: Dec 12 12:20:59 2026 GMT; NotAfter: Dec 12 12:20:59 2056 GMT
+---
+Verify return code: 0 (ok)
+server: s20 (https)
+Host: shop.s20.lab
+SNI: shop.s20.lab
+protocol: TLSv1.3
 ```
 
 
 | Параметр | Значення |
 | --- | --- |
-| Видавець сертифіката сервера |  |
-| Видавець сертифіката видавця |  |
-| Імена в SAN |  |
-| Строк дії (від – до) |  |
-| Тип ключа сервера і алгоритм підпису |  |
-| Кількість сертифікатів, які надсилає сервер, у кроці 3.5 і в кроці 3.6 |  |
+| Видавець сертифіката сервера | Pebble Intermediate CA 4a300a |
+| Видавець сертифіката видавця | Pebble Root CA 7c7bd6 |
+| Імена в SAN | DNS:www.s20.lab, DNS:shop.s20.lab |
+| Строк дії (від – до) | Dec 12 12:33:40 2026 GMT – Dec 12 12:33:39 2031 GMT |
+| Тип ключа сервера і алгоритм підпису | id-ecPublicKey, 256 bit; RSA-SHA256 |
+| Кількість сертифікатів, які надсилає сервер, у кроці 3.5 і в кроці 3.6 | 1 і 2 відповідно |
 
 **Хто і як перевірив, що ви контролюєте обидва імена? Вкажіть рядки виводу, які це підтверджують.**
 
@@ -173,17 +397,65 @@
 **Вивід кроку 4.1:**
 
 ```text
-
+=== f1.s20.lab
+curl: (60) SSL certificate problem: unable to get local issuer certificate
+Certificate chain
+ 0 s:CN = f1.s20.lab
+   i:O = OPISM Lab, CN = OPISM Stand Intermediate CA
+   v:NotBefore: Dec 12 12:20:58 2026 GMT; NotAfter: Mar 12 12:20:58 2027 GMT
+---
+Verify return code: 21 (unable to verify the first certificate)
+=== f2.s20.lab
+curl: (60) SSL certificate problem: unable to get local issuer certificate
+Certificate chain
+ 0 s:CN = f2.s20.lab
+   i:O = Foreign Org, CN = Foreign Intermediate CA
+   v:NotBefore: Dec 12 12:20:58 2026 GMT; NotAfter: Mar 12 12:20:58 2027 GMT
+ 1 s:O = Foreign Org, CN = Foreign Intermediate CA
+   i:O = Foreign Org, CN = Foreign Root CA
+   v:NotBefore: Dec 12 12:20:57 2026 GMT; NotAfter: Dec 11 12:20:57 2031 GMT
+---
+Verify return code: 20 (unable to get local issuer certificate)
+=== f3.s20.lab
+curl: (60) SSL certificate problem: self-signed certificate
+Certificate chain
+ 0 s:CN = f3.s20.lab
+   i:CN = f3.s20.lab
+   v:NotBefore: Dec 12 12:20:58 2026 GMT; NotAfter: Mar 12 12:20:58 2027 GMT
+---
+Verify return code: 18 (self-signed certificate)
+=== f4.s20.lab
+server: web, f4
+Certificate chain
+ 0 s:CN = f4.s20.lab
+   i:O = OPISM Lab, CN = OPISM Stand Intermediate CA
+   v:NotBefore: Dec 12 12:20:58 2026 GMT; NotAfter: Mar 12 12:20:58 2027 GMT
+ 1 s:O = OPISM Lab, CN = OPISM Stand Intermediate CA
+   i:O = OPISM Lab, CN = OPISM Stand Root CA
+   v:NotBefore: Dec 12 12:20:57 2026 GMT; NotAfter: Dec 11 12:20:57 2031 GMT
+---
+Verify return code: 0 (ok)
+=== f5.s20.lab
+curl: (60) SSL: no alternative certificate subject name matches target host name 'f5.s20.lab'
+Certificate chain
+ 0 s:CN = old.s20.lab
+   i:O = OPISM Lab, CN = OPISM Stand Intermediate CA
+   v:NotBefore: Dec 12 12:20:58 2026 GMT; NotAfter: Mar 12 12:20:58 2027 GMT
+ 1 s:O = OPISM Lab, CN = OPISM Stand Intermediate CA
+   i:O = OPISM Lab, CN = OPISM Stand Root CA
+   v:NotBefore: Dec 12 12:20:57 2026 GMT; NotAfter: Dec 11 12:20:57 2031 GMT
+---
+Verify return code: 0 (ok)
 ```
 
 
 | Сервер | Помилка `curl` | `Verify return code` | Яка перевірка не пройшла | Рядок виводу, що це доводить | Що має змінити власник сервера |
 | --- | --- | --- | --- | --- | --- |
-| f1 |  |  |  |  |  |
-| f2 |  |  |  |  |  |
-| f3 |  |  |  |  |  |
-| f4 |  |  |  |  |  |
-| f5 |  |  |  |  |  |
+| f1 | unable to get local issuer certificate | 21 | Неповний ланцюжок | `0 s:CN = f1.s20.lab`; запис 1 відсутній | Додати проміжний сертифікат |
+| f2 | unable to get local issuer certificate | 20 | Недовірений корінь | `i:O = Foreign Org, CN = Foreign Root CA` | Отримати сертифікат від довіреного ЦС |
+| f3 | self-signed certificate | 18 | Самопідписаний сертифікат | `s:CN = f3.s20.lab`; `i:CN = f3.s20.lab` | Замінити на сертифікат довіреного ЦС |
+| f4 | Немає | 0 | Усі пройшли | `server: web, f4`; `Verify return code: 0 (ok)` | Не потрібно |
+| f5 | no alternative certificate subject name matches target host name | 0 | Невідповідність імені | `0 s:CN = old.s20.lab`; помилка curl про f5.s20.lab | Перевидати сертифікат із SAN f5.s20.lab |
 
 **Для сервера з помилкою `unable to get local issuer certificate` визначте, яка це несправність: сервер не надсилає проміжний сертифікат чи сертифікат виданий центром, якому клієнт не довіряє. Чим ці дві несправності відрізняються у виводі `openssl s_client`?**
 
@@ -200,32 +472,40 @@
 
 ## Завдання 5. Ціна нового з'єднання
 
-**Прогноз** (записати до вимірювання). Скільки RTT мине до завершення кожного етапу:
+**Прогноз** (без урахування DNS, записаний до вимірювання). Скільки RTT мине до завершення кожного етапу:
 
 | Етап | TLS 1.3, нове з'єднання | TLS 1.2, нове з'єднання | Повторне використання з'єднання |
 | --- | --- | --- | --- |
-| `time_connect` |  |  |  |
-| `time_appconnect` |  |  |  |
-| `time_starttransfer` |  |  |  |
+| `time_connect` | 1 RTT | 1 RTT | 0 |
+| `time_appconnect` | 2 RTT | 3 RTT | 0 |
+| `time_starttransfer` | 3 RTT | 4 RTT | 1 RTT |
 
 **Вивід кроків 5.2 і 5.3:**
 
 ```text
-
+0.051026 0.076201 0.104997 0.130362 0.130438 2 1
+0.025453 0.050580 0.079363 0.104756 0.104827 2 1
+0.025544 0.050673 0.079448 0.104937 0.105012 2 1
+0.025522 0.050656 0.104635 0.130005 0.130072 2 1
+0.025497 0.050700 0.104980 0.130414 0.130494 2 1
+0.025490 0.050640 0.104664 0.130057 0.130134 2 1
+0.025559 0.050741 0.079620 0.105008 0.105087 2 1
+0.000022 0.000000 0.000000 0.025333 0.025429 2 0
+0.000022 0.000000 0.000000 0.025843 0.025913 2 0
 ```
 
 
 | Запит | `namelookup` | `connect` | `appconnect` | `starttransfer` | `total` | `num_connects` |
 | --- | --- | --- | --- | --- | --- | --- |
-| TLS 1.3, нове |  |  |  |  |  |  |
-| TLS 1.2, нове |  |  |  |  |  |  |
-| 5.3, перший запит |  |  |  |  |  |  |
-| 5.3, другий запит |  |  |  |  |  |  |
-| 5.3, третій запит |  |  |  |  |  |  |
+| TLS 1.3, нове | 0.034008 | 0.059151 | 0.087936 | 0.113352 | 0.113426 | 1 |
+| TLS 1.2, нове | 0.025503 | 0.050665 | 0.104760 | 0.130159 | 0.130233 | 1 |
+| 5.3, перший запит | 0.025559 | 0.050741 | 0.079620 | 0.105008 | 0.105087 | 1 |
+| 5.3, другий запит | 0.000022 | 0.000000 | 0.000000 | 0.025333 | 0.025429 | 0 |
+| 5.3, третій запит | 0.000022 | 0.000000 | 0.000000 | 0.025843 | 0.025913 | 0 |
 
 **RTT, визначений вимірюванням, і з якого значення його визначено:**
 
-Відповідь:
+0,050580 − 0,025453 = 0,025127 с ≈ 25 мс (друге вимірювання TLS 1.3).
 
 **Виразіть кожне виміряне значення через RTT. Де вимірювання відрізняється від цілого числа RTT і чим це пояснюється?**
 
@@ -254,8 +534,12 @@
 
 ## Декларація використання ШІ
 
-Використовувалися інструменти ШІ: <!-- так / ні -->
+Використовувалися інструменти ШІ: так
 
 | № | Інструмент | Промпт (дослівно) | Що використано у звіті і що змінено самостійно |
 | --- | --- | --- | --- |
-| 1 |  |  |  |
+| 1 | ChatGPT | ладно,не важно сделай за меня это только как пустой пока бланк [https://github.com/Cominer123/Lab-2-TLS23](https://github.com/Cominer123/Lab-2-TLS23) | Створення бланка Markdown у GitHub. |
+| 2 | ChatGPT | Давай,только где мне узнать вариант и прочее? | Допомога з пошуком параметрів варіанта. |
+| 3 | ChatGPT | да я не знаю где найти | Пошук репозиторію стенда. |
+| 4 | ChatGPT | я своё фио и группу указал. всё остальное делай сам,без комментарией и ответов на вопросы | Перенесення результатів, таблиці та обчислення. Команди й вимірювання студент виконав самостійно; вивід перенесено ШІ зі знімків. |
+| 5 | ChatGPT | Звернення зі знімками термінала (без текстового промпту) | Покрокові інструкції та аналіз результатів. |
